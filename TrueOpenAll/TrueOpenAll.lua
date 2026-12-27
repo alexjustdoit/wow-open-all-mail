@@ -3,6 +3,8 @@
 -- makes it skip every other stack of that item. This one takes one thing at a time, waits for
 -- the answer, retries errors, and waits for the server to send the rest of the mail.
 -- As in the game's version, cash on delivery and GM mail are left for you to open yourself.
+--
+-- Also adds a Take button to an opened mail, which takes everything in that one mail.
 
 local STEP_DELAY = 0.15    -- between takes, the same as the game's own button
 local RETRY_DELAY = 1      -- after an error
@@ -12,6 +14,7 @@ local REFRESH_WAIT = 150   -- longest wait for more mail with nothing new arrivi
 local SLOTS = ATTACHMENTS_MAX_RECEIVE or 16
 
 local button
+local takeButton
 local running = false
 local wait = 0
 local pending          -- { key, before, age }: the take we're waiting on
@@ -69,6 +72,24 @@ local function FindNext()
     end
 end
 
+-- The Take button works when the opened mail holds something that's free to take.
+local function UpdateTakeButton()
+    if not takeButton then return end
+    local index = InboxFrame.openMailID
+    local canTake = false
+    if not running and index and index > 0 and index <= (GetInboxNumItems()) then
+        local _, _, _, _, money, cod, _, count = GetInboxHeaderInfo(index)
+        canTake = not (cod and cod > 0) and ((money or 0) > 0 or (count or 0) > 0)
+    end
+    takeButton:SetEnabled(canTake)
+end
+
+local function OnTakeClick()
+    if C_Mail.IsCommandPending() then return end
+    UpdateTakeButton() -- the mail may have changed since the button was last drawn
+    if takeButton:IsEnabled() then AutoLootMailItem(InboxFrame.openMailID) end
+end
+
 local function Stop(message)
     if not running then return end
     running = false
@@ -76,6 +97,7 @@ local function Stop(message)
     ticker:Hide()
     events:UnregisterEvent("MAIL_FAILED")
     button:SetText(OPEN_ALL_MAIL_BUTTON)
+    UpdateTakeButton()
     if message then Print(message) end
 end
 
@@ -158,10 +180,25 @@ local function OnClick()
     wipe(errors)
     events:RegisterEvent("MAIL_FAILED")
     button:SetText("Stop")
+    UpdateTakeButton()
     ticker:Show()
 end
 
+-- Fills the gap left of Reply, at the size of the buttons beside it. It's Reply's child so it
+-- hides with the others when the game switches to its gamepad layout.
+local function InstallTakeButton()
+    if takeButton or not (OpenMailFrame and OpenMailReplyButton) then return end
+    takeButton = CreateFrame("Button", nil, OpenMailReplyButton, "UIPanelButtonTemplate")
+    takeButton:SetSize(82, 22)
+    takeButton:SetPoint("RIGHT", OpenMailReplyButton, "LEFT", 0, 0)
+    takeButton:SetText("Take")
+    takeButton:SetScript("OnClick", OnTakeClick)
+    hooksecurefunc(OpenMailFrame, "Update", UpdateTakeButton)
+    UpdateTakeButton()
+end
+
 local function Install()
+    InstallTakeButton()
     if button or not OpenAllMail then return end
     button = OpenAllMail
     button:SetScript("OnClick", OnClick)

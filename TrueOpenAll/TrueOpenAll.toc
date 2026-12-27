@@ -1,5 +1,5 @@
 ## Interface: 16001
 ## Title: True Open All
-## Notes: Makes the mailbox's Open All button keep going until the mailbox is really empty.
-## Version: 1.0
+## Notes: Makes the mailbox's Open All button keep going until the mailbox is really empty, and adds a Take button to opened mail.
+## Version: 1.1
 TrueOpenAll.lua

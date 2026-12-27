@@ -10,6 +10,8 @@ The game's own button makes one pass over the loaded mail (100 at most), and one
 - With full bags, it still collects gold, then tells you items were left behind.
 - Leaves cash on delivery (COD) and GM mail for you to open yourself, as the game does.
 
+It also adds a **Take** button to an opened mail, left of Reply, which takes all the gold and items in that one mail. It's greyed out for COD mail, mail with nothing to take, and while Open All is running.
+
 ## Install
 
 Copy the `TrueOpenAll` folder into `World of Warcraft/_forever_/Interface/AddOns`, then restart the game.
